@@ -238,6 +238,8 @@ export default function App() {
   const [certFilter, setCertFilter] = useState('All');
   const [activeCert, setActiveCert] = useState(null);
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
   const [form, setForm] = useState({ name: '', email: '', message: '' });
 
   useEffect(() => {
@@ -258,11 +260,36 @@ export default function App() {
       ? CERTIFICATES
       : CERTIFICATES.filter((c) => c.category === certFilter);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSent(true);
-    setForm({ name: '', email: '', message: '' });
-    setTimeout(() => setSent(false), 5000);
+    setSending(true);
+    setError('');
+    setSent(false);
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: 'e66333d5-ee5a-464b-8e3a-e6756e13b571',
+          subject: `New Portfolio Message from ${form.name}`,
+          name: form.name,
+          email: form.email,
+          message: form.message,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSent(true);
+        setForm({ name: '', email: '', message: '' });
+        setTimeout(() => setSent(false), 6000);
+      } else {
+        setError('Message send nahi ho paya. Please email directly.');
+      }
+    } catch {
+      setError('Network error. Please try again or email directly.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -655,10 +682,17 @@ export default function App() {
                   placeholder="Write your message..."
                 />
               </div>
-              <button type="submit" className="btn btn-primary">Send Message</button>
+              <button type="submit" className="btn btn-primary" disabled={sending}>
+                {sending ? 'Sending...' : 'Send Message'}
+              </button>
               {sent && (
                 <div className="toast">
-                  Message recorded! You can also email directly at shubhamjbtumane@gmail.com.
+                  Message sent successfully! I&apos;ll get back to you soon.
+                </div>
+              )}
+              {error && (
+                <div className="toast" style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#dc2626' }}>
+                  {error}
                 </div>
               )}
             </form>
